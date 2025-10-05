@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مستكشف صور NASA التفاعلي | وكالة ناسا الفضائية</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        #viewer {
+            flex: 1;
+            background: #000000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 380px;
+            background: rgba(15, 20, 40, 0.98);
+            backdrop-filter: blur(30px);
+            border-left: 1px solid rgba(102, 126, 234, 0.2);
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            box-shadow: -5px 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .sidebar::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #667eea, #764ba2);
+            border-radius: 5px;
+        }
+
+        .sidebar h2 {
+            font-size: 1.6rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* NASA Gallery Grid */
+        .nasa-gallery {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .gallery-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .gallery-item:hover {
+            transform: translateY(-5px) scale(1.05);
+            border-color: #667eea;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.5);
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .gallery-item-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+            padding: 0.75rem 0.5rem 0.5rem;
+            font-size: 0.75rem;
+            color: white;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .gallery-item:hover .gallery-item-info {
+            opacity: 1;
+        }
+
+        /* Search Bar */
+        .search-container {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .search-input {
+            width: 100%;
+            text-align: left;
+            padding: 1rem 1rem 1rem 3rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 12px;
+            color: white;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .search-input::placeholder {
+            color: #9e9e9e;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.2rem;
+            color: #667eea;
+        }
+
+        .search-btn {
+            position: absolute;
+            right: 0.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            padding: 0.6rem 1.2rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Date Picker */
+        .date-picker {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .date-input {
+            flex: 1;
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 8px;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        .date-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        /* Filter Tabs */
+        .filter-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-tab {
+            padding: 0.6rem 1.2rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 20px;
+            color: #9e9e9e;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .filter-tab:hover,
+        .filter-tab.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: transparent;
+            transform: translateY(-2px);
+        }
+
+        /* Image Viewer */
+        #image-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: filter 0.5s, opacity 0.3s, transform 0.3s;
+            transform-origin: center;
+        }
+
+        /* Info Panel */
+        .info-panel {
+            position: absolute;
+            top: 1.5rem;
+            left: 1.5rem;
+            background: rgba(15, 20, 40, 0.95);
+            backdrop-filter: blur(30px);
+            padding: 1.5rem 2rem;
+            border-radius: 16px;
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            max-width: 450px;
+            z-index: 100;
+            animation: slideInLeft 0.5s ease-out;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .info-panel h3 {
+            font-size: 1.4rem;
+            margin-bottom: 0.75rem;
+            background: linear-gradient(135deg, #667eea, #f093fb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 1.4;
+        }
+
+        .info-panel p {
+            font-size: 0.95rem;
+            color: #b0b8c9;
+            line-height: 1.7;
+            margin-bottom: 0.75rem;
+        }
+
+        .info-badge {
+            display: inline-block;
+            background: rgba(102, 126, 234, 0.2);
+            color: #667eea;
+            padding: 0.3rem 0.9rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            margin: 0.25rem 0.25rem 0 0;
+            font-weight: 600;
+        }
+
+        .info-copyright {
+            margin-top: 0.75rem;
+            font-size: 0.75rem;
+            color: #7e8a9e;
+            font-style: italic;
+        }
+
+        /* Zoom Controls */
+        .zoom-controls {
+            position: absolute;
+            bottom: 2rem;
+            right: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            z-index: 100;
+        }
+
+        .zoom-btn {
+            width: 56px;
+            height: 56px;
+            background: rgba(15, 20, 40, 0.95);
+            backdrop-filter: blur(20px);
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50%;
+            color: white;
+            font-size: 1.6rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .zoom-btn:hover {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            transform: scale(1.15);
+            border-color: #667eea;
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.5);
+        }
+
+        /* Loading Spinner */
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 50;
+        }
+
+        .spinner {
+            width: 70px;
+            height: 70px;
+            border: 5px solid rgba(102, 126, 234, 0.2);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #9e9e9e;
+            font-size: 1rem;
+            margin-top: 1rem;
+        }
+
+        /* Download Button */
+        .download-btn {
+            position: absolute;
+            bottom: 2rem;
+            left: 2rem;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 5px 20px rgba(72, 187, 120, 0.4);
+        }
+
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(72, 187, 120, 0.6);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #9e9e9e;
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 968px) {
+            .container {
+                flex-direction: column-reverse;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 50vh;
+                border-left: none;
+                border-top: 1px solid rgba(102, 126, 234, 0.2);
+            }
+
+            #viewer {
+                height: 50vh;
+            }
+
+            .nasa-gallery {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .info-panel {
+                font-size: 0.85rem;
+                padding: 1rem;
+                max-width: calc(100% - 2rem);
+            }
+
+            .zoom-controls {
+                bottom: 1rem;
+                right: 1rem;
+            }
+
+            .download-btn {
+                bottom: 1rem;
+                left: 1rem;
+                padding: 0.8rem 1.5rem;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="viewer">
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p class="loading-text">جاري تحميل صور NASA...</p>
+            </div>
+
+            <div id="image-layer"></div>
+
+            <div class="info-panel" id="info-panel" style="display: none;">
+                <h3 id="image-title">عنوان الصورة</h3>
+                <p id="image-description">وصف الصورة</p>
+                <div id="image-badges"></div>
+                <p class="info-copyright" id="image-copyright"></p>
+            </div>
+
+            <button class="download-btn" id="download-btn" style="display: none;" onclick="downloadImage()">
+                <span>⬇️</span>
+                <span>تحميل الصورة</span>
+            </button>
+
+            <div class="zoom-controls">
+                <button class="zoom-btn" onclick="zoomIn()" title="تكبير">+</button>
+                <button class="zoom-btn" onclick="zoomOut()" title="تصغير">−</button>
+                <button class="zoom-btn" onclick="resetView()" title="العودة للبداية">⌂</button>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div>
+                <h2>🚀 مستكشف NASA</h2>
+                
+                <div class="search-container">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="search-input" class="search-input" placeholder="ابحث عن صور المريخ، الفضاء، المجرات..." onkeypress="handleSearchEnter(event)">
+                    <button class="search-btn" onclick="searchNASA()">بحث</button>
+                </div>
+
+                <div class="date-picker">
+                    <input type="date" id="start-date" class="date-input" placeholder="من تاريخ">
+                    <input type="date" id="end-date" class="date-input" placeholder="إلى تاريخ">
+                </div>
+
+                <div class="filter-tabs">
+                    <button class="filter-tab active" onclick="setFilter('mars')">🔴 المريخ</button>
+                    <button class="filter-tab" onclick="setFilter('moon')">🌙 القمر</button>
+                    <button class="filter-tab" onclick="setFilter('earth')">🌍 الأرض</button>
+                    <button class="filter-tab" onclick="setFilter('jupiter')">🪐 المشتري</button>
+                    <button class="filter-tab" onclick="setFilter('nebula')">🌌 السدم</button>
+                    <button class="filter-tab" onclick="setFilter('galaxy')">✨ المجرات</button>
+                </div>
+            </div>
+
+            <div>
+                <h2>📸 معرض الصور</h2>
+                <div class="nasa-gallery" id="gallery">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔭</div>
+                        <p>ابحث عن صور NASA الرائعة</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const NASA_API_KEY = 'u1TZ5ugpwWPN15wQkdgKx9VPPGqVRCizmTlmq4yx';
+        const imageLayer = document.getElementById('image-layer');
+        let currentZoom = 1;
+        let currentX = 0;
+        let currentY = 0;
+        let isDragging = false;
+        let startX, startY;
+        let currentImageUrl = '';
+        let currentImageHdUrl = '';
+
+        // Initialize with APOD (Astronomy Picture of the Day)
+        window.addEventListener('load', function() {
+            setDefaultDates();
+            // Start with Mars search as default
+            document.getElementById('search-input').value = 'mars';
+            searchNASA();
+        });
+
+        // Set default dates (last 30 days)
+        function setDefaultDates() {
+            const today = new Date();
+            const thirtyDaysAgo = new Date(today.getTime() - (30 * 24 * 60 * 60 * 1000));
+            
+            document.getElementById('end-date').valueAsDate = today;
+            document.getElementById('start-date').valueAsDate = thirtyDaysAgo;
+        }
+
+        // Load Astronomy Picture of the Day
+        async function loadAPOD() {
+            try {
+                // Use CORS proxy for NASA API
+                const corsProxy = 'https://api.allorigins.win/raw?url=';
+                const apiUrl = encodeURIComponent(`https://api.nasa.gov/planetary/apod?api_key=${NASA_API_KEY}&count=8`);
+                
+                const response = await fetch(corsProxy + apiUrl);
+                const data = await response.json();
+                
+                displayGallery(data);
+                document.getElementById('loading').style.display = 'none';
+            } catch (error) {
+                console.error('Error loading APOD:', error);
+                // Fallback: Load default Mars search
+                document.getElementById('search-input').value = 'mars';
+                searchNASA();
+            }
+        }
+
+        // Search NASA Images
+        async function searchNASA() {
+            const query = document.getElementById('search-input').value.trim();
+            if (!query) {
+                alert('⚠️ الرجاء إدخال كلمة بحث');
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('gallery').innerHTML = '<div class="empty-state"><div class="spinner"></div><p>جاري البحث...</p></div>';
+
+            try {
+                // NASA Images API doesn't require API key and works without CORS
+                const response = await fetch(`https://images-api.nasa.gov/search?q=${encodeURIComponent(query)}&media_type=image&page_size=12`);
+                const data = await response.json();
+                
+                const items = data.collection.items.slice(0, 12).map(item => ({
+                    title: item.data[0].title,
+                    description: item.data[0].description || 'لا يوجد وصف',
+                    date: item.data[0].date_created,
+                    url: item.links ? item.links[0].href : '',
+                    hdurl: item.links ? item.links[0].href : '',
+                    copyright: item.data[0].center || item.data[0].photographer || 'NASA'
+                }));
+
+                if (items.length === 0) {
+                    document.getElementById('gallery').innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔭</div><p>لم يتم العثور على نتائج. جرب كلمة بحث أخرى!</p></div>';
+                } else {
+                    displayGallery(items);
+                }
+                
+                document.getElementById('loading').style.display = 'none';
+            } catch (error) {
+                console.error('Error searching NASA:', error);
+                document.getElementById('gallery').innerHTML = '<div class="empty-state"><p style="color: #ff6b6b;">❌ خطأ في البحث. تحقق من الاتصال بالإنترنت.</p></div>';
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        // Handle Enter key in search
+        function handleSearchEnter(event) {
+            if (event.key === 'Enter') {
+                searchNASA();
+            }
+        }
+
+        // Set filter and search
+        function setFilter(term) {
+            document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.getElementById('search-input').value = term;
+            searchNASA();
+        }
+
+        // Display gallery
+        function displayGallery(items) {
+            const gallery = document.getElementById('gallery');
+            
+            if (items.length === 0) {
+                gallery.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔭</div><p>لم يتم العثور على نتائج</p></div>';
+                return;
+            }
+
+            gallery.innerHTML = items.map((item, index) => `
+                <div class="gallery-item" onclick="displayImage(${index})">
+                    <img src="${item.url}" alt="${item.title}" loading="lazy">
+                    <div class="gallery-item-info">
+                        <strong>${item.title.substring(0, 50)}${item.title.length > 50 ? '...' : ''}</strong>
+                    </div>
+                </div>
+            `).join('');
+
+            // Store items for later use
+            window.nasaItems = items;
+
+            // Display first image
+            if (items.length > 0) {
+                displayImage(0);
+            }
+        }
+
+        // Display selected image
+        function displayImage(index) {
+            const item = window.nasaItems[index];
+            
+            currentImageUrl = item.url;
+            currentImageHdUrl = item.hdurl || item.url;
+            
+            imageLayer.style.backgroundImage = `url('${item.url}')`;
+            
+            document.getElementById('image-title').textContent = item.title;
+            document.getElementById('image-description').textContent = item.description;
+            document.getElementById('image-copyright').textContent = item.copyright ? `© ${item.copyright}` : '© NASA';
+            
+            const badges = document.getElementById('image-badges');
+            badges.innerHTML = `
+                <span class="info-badge">📅 ${new Date(item.date).toLocaleDateString('ar-EG')}</span>
+                <span class="info-badge">🔗 NASA</span>
+            `;
+            
+            document.getElementById('info-panel').style.display = 'block';
+            document.getElementById('download-btn').style.display = 'flex';
+            
+            resetView();
+        }
+
+        // Download image
+        function downloadImage() {
+            if (!currentImageHdUrl) {
+                alert('❌ لا يوجد رابط تحميل متاح');
+                return;
+            }
+            
+            window.open(currentImageHdUrl, '_blank');
+        }
+
+        // Setup pan and zoom
+        (function setupPanZoom() {
+            const viewer = document.getElementById('viewer');
+            
+            viewer.addEventListener('mousedown', function(e) {
+                if (e.target.id !== 'image-layer') return;
+                isDragging = true;
+                startX = e.clientX - currentX;
+                startY = e.clientY - currentY;
+                viewer.style.cursor = 'grabbing';
+            });
+
+            viewer.addEventListener('mousemove', function(e) {
+                if (!isDragging) return;
+                currentX = e.clientX - startX;
+                currentY = e.clientY - startY;
+                updateTransform();
+            });
+
+            viewer.addEventListener('mouseup', function() {
+                isDragging = false;
+                viewer.style.cursor = 'grab';
+            });
+
+            viewer.addEventListener('mouseleave', function() {
+                isDragging = false;
+                viewer.style.cursor = 'default';
+            });
+
+            viewer.addEventListener('wheel', function(e) {
+                e.preventDefault();
+                const delta = e.deltaY > 0 ? 0.9 : 1.1;
+                currentZoom = Math.min(Math.max(currentZoom * delta, 0.5), 4);
+                updateTransform();
+            });
+        })();
+
+        function updateTransform() {
+            imageLayer.style.transform = `scale(${currentZoom}) translate(${currentX / currentZoom}px, ${currentY / currentZoom}px)`;
+        }
+
+        function zoomIn() {
+            currentZoom = Math.min(currentZoom * 1.3, 4);
+            updateTransform();
+        }
+
+        function zoomOut() {
+            currentZoom = Math.max(currentZoom * 0.77, 0.5);
+            updateTransform();
+        }
+
+        function resetView() {
+            currentZoom = 1;
+            currentX = 0;
+            currentY = 0;
+            updateTransform();
+        }
+    </script>
+</body>
+</html>
